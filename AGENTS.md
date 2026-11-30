@@ -14,16 +14,16 @@ provides a `thing-at-point` URL for them. Emacs 31 or newer, because
 | `toml-ts-cargo-mode.el` | The mode: predicate, URL provider, font-lock, activation. |
 | `test/toml-ts-cargo-mode-test.el` | ERT suite, regression tests for the region-clobber bug. |
 | `test/toml-ts-cargo-mode-test-helper.el` | Shared ERT fixtures and stubs. |
-| `flake.nix` | `melpaBuild` package, grammar-wrapped Emacs, checkPhase, lint check, devShell. |
+| `flake.nix` | The house Emacs flake part (`pkgs.emacsPackages.melpaBuild`) plus this package's options: the Emacs 31 it builds with, the toml grammar for the suite, the lint prefix and the tree-sitter CLI in the shell. |
 
 ## Build and test
 
-- `nix flake check` — the package (byte-compile plus the ERT suite in `checkPhase`)
-  and the `lint` check.
-- `nix build` — the package.
-- `nix develop` — dev shell. `default.nix` and `shell.nix` do not ship.
-- `nixfmt flake.nix` — the flake is nixfmt-formatted. No treefmt formatter ships, so
-  `nix fmt` is unavailable.
+- `nix flake check` — the package (byte-compile plus the ERT suite in `checkPhase`),
+  the `lint` check and treefmt.
+- `nix build` — the package. Byte-compile warnings are errors.
+- `nix develop` — dev shell with a grammar-equipped Emacs and the tree-sitter CLI.
+  `default.nix` and `shell.nix` do not ship.
+- `nix fmt` — nixfmt through treefmt, never the formatter standalone.
 
 ## Architecture
 
@@ -79,8 +79,12 @@ Tests live in `test/` (singular), one file per source unit, named
 which must not match `*-test.el` so the glob loader keeps treating it as a
 helper. `checkPhase` loads `test/*-test.el` by glob, guarded by `failglob` and an
 `exit 1`, so a new test file needs no flake edit but must be `git add`ed.
-`checks.lint` runs package-lint and checkdoc over `*.el test/*.el`, with
+The lint gate runs package-lint and checkdoc over `*.el test/*.el`, with
 `package-lint-main-file` set so each test file is not linted as its own package.
+
+The metadata comes from the `;;; toml-ts-cargo-mode.el` header: description,
+licence, homepage and maintainers. The header's `Version:` is the truth and the
+part appends `-unstable-<YYYY-MM-DD>` from the last commit date.
 
 ## Rules
 
@@ -96,11 +100,17 @@ helper. `checkPhase` loads `test/*-test.el` by glob, guarded by `failglob` and a
   `toml-ts-cargo-font-lock-region-bounds` runs a full `font-lock-ensure` pass and
   asserts that the cargo face appears on exactly the crate keys, including no
   `[dependencies.serde]` sub-table keys.
-- Build the package with `emacsWithGrammars`. The ERT suite needs a real
-  `toml-ts-mode`.
-- Do not hand-bump `version`. The flake passes `self` into `outputs` and derives
-  `0-unstable-YYYY-MM-DD` from the source tree date, with an epoch fallback for
-  non-git sources.
+- Build with `emacs = pkgs.emacs31`, and take every dependency from
+  `pkgs.emacsPackagesFor pkgs.emacs31`. The suite needs a real `toml-ts-mode`,
+  and the lint gate needs the same builtin package list, so a second package set
+  would disagree with the first.
+- Keep the toml grammar in `buildRequires`, in the aggregated
+  `treesit-grammars.with-grammars` form. An individual `tree-sitter-*`
+  derivation keeps its library in `parser/`, where no Emacs looks, and the
+  installed package must keep no reference to the grammar.
+- Do not hand-bump `version`. The part appends `-unstable-<YYYY-MM-DD>` to the
+  header's `Version:`, taken from the last commit date, with an epoch fallback
+  for non-git sources.
 - `git add` a new `*.el` file. Flake sources are git-tracked files only.
 - Keep `Package-Requires` in step with the code. `checks.lint` fails when a
   builtin function lands in a newer Emacs than the header declares, as

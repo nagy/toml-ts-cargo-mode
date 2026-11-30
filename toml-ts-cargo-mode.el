@@ -2,6 +2,8 @@
 
 ;; Copyright (C) 2026  Daniel Nagy
 
+;; SPDX-License-Identifier: AGPL-3.0-or-later
+
 ;; This file is free software: you can redistribute it and/or modify
 ;; it under the terms of the GNU Affero General Public License as
 ;; published by the Free Software Foundation, either version 3 of the
@@ -16,7 +18,7 @@
 ;; License along with this file.  If not, see
 ;; <https://www.gnu.org/licenses/>.
 
-;; Author: Daniel Nagy
+;; Author: Daniel Nagy <danielnagy@posteo.de>
 ;; Version: 0.2.0
 ;; Keywords: languages, tools
 ;; Package-Requires: ((emacs "31.1"))
